@@ -3170,6 +3170,24 @@ function MainApp({ session, onLogout }) {
     const url = await subirFotoABucket(`servicios/${id}`, file);
     if (url) setTaskPhotos(p => ({ ...p, [id]: [...(p[id] || []), url] }));
   };
+  // Quitar una foto de una tarea (10/12/2026, pedido de Tavo: el mecánico que
+  // subió una foto donde no era la puede quitar). Sale del estado y el autosave
+  // la saca de los dos lugares de la fila: el punto (`revisiones`) y la columna
+  // `fotos` (fotosParaGuardar toma las tareas en pantalla del estado). Solo
+  // mientras lo que se marca se guarda: el mismo corte del autosave (borrador,
+  // o modo edición de un jefe sobre un aprobado). El archivo del bucket queda.
+  const fotosTareaEditables = !vistaPorAprobar
+    && !(estadoOriginal && estadoOriginal !== 'borrador' && !(modoEdicionJefe && estadoOriginal === 'aprobado'));
+  const quitarFotoTarea = (id, url) => {
+    if (!fotosTareaEditables) return;
+    if (!window.confirm("¿Quitar esta foto del punto?")) return;
+    setTaskPhotos(p => {
+      const resto = (p[id] || []).filter(u => u !== url);
+      const next = { ...p };
+      if (resto.length) next[id] = resto; else delete next[id];
+      return next;
+    });
+  };
 
   // ── Detalles de carrocería (feat/marcas-carroceria) ──
   // Lo que el componente MarcasCarroceria necesita de la red. Las marcas no
@@ -5175,11 +5193,20 @@ _Progreso: ${doneN}/${total} ítems (${pct}%)_`;
                             />
                             {/* Fotos de evidencia */}
                             {taskPhotos[id]?.length > 0 && (
-                              <div style={{ display:"flex", gap:6, flexWrap:"wrap", marginTop:8 }}>
+                              <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginTop:10, paddingTop:4 }}>
                                 {taskPhotos[id].map((url, idx) => (
-                                  <a key={idx} href={url} target="_blank" rel="noreferrer">
-                                    <img src={url} alt={`Evidencia ${idx+1}`} style={{ width:60, height:60, objectFit:"cover", borderRadius:8, border:`1px solid ${T.borderDefault}` }} />
-                                  </a>
+                                  <span key={url + idx} data-foto-tarea style={{ position:"relative", display:"inline-block" }}>
+                                    <a href={url} target="_blank" rel="noreferrer">
+                                      <img src={url} alt={`Evidencia ${idx+1}`} style={{ width:64, height:64, objectFit:"cover", borderRadius:8, border:`1px solid ${T.borderDefault}`, display:"block" }} />
+                                    </a>
+                                    {fotosTareaEditables && (
+                                      <button type="button" data-quitar-foto-tarea aria-label={`Quitar la foto ${idx+1}`} title="Quitar foto"
+                                        onClick={e => { e.preventDefault(); e.stopPropagation(); quitarFotoTarea(id, url); }}
+                                        style={{ position:"absolute", top:-8, right:-8, width:26, height:26, minHeight:26, padding:0, borderRadius:"50%", border:`2px solid ${T.panel}`, background:T.crit, color:"#fff", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer" }}>
+                                        <Ic.X size={14} />
+                                      </button>
+                                    )}
+                                  </span>
                                 ))}
                               </div>
                             )}

@@ -253,6 +253,8 @@ const PNG_1X1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0l
 RESP.conLamina = { ...RESP.automatico, imagenes: { foto: null, lamina: LAMINA_URL, mascara: null } };
 RESP.laminaRota = { ...RESP.automatico, imagenes: { foto: null, lamina: LAMINA_ROTA, mascara: null } };
 const JEFE = { ...USUARIO, rol: 'jefe' };
+const FOTO_1 = `${SUPA}/storage/v1/object/public/fotos-servicios/servicios/3_0/smoke-1.jpg`;
+const FOTO_2 = `${SUPA}/storage/v1/object/public/fotos-servicios/servicios/3_0/smoke-2.jpg`;
 async function escenarioAceite(browser, baseUrl, { nombre, fila, resolver, elegir = null, esperado, etiqueta = false, origen = null, textos = [], ausentes = [], presentes = [], sinPatch = false, sinResolver = false, usuario = USUARIO, cuerpo = null, lamina = 'ausente', tema = null }) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
@@ -384,6 +386,111 @@ async function escenarioAceite(browser, baseUrl, { nombre, fila, resolver, elegi
   await context.close();
   const ok = errores.length === 0;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${nombre}  (PATCH: ${sinPatch ? 'ninguno' : JSON.stringify({ aceite_litros: p.aceite_litros, aceite_spec: p.aceite_spec })} · resolver: ${llamadas.length})`);
+  for (const e of errores) console.log(`  - ${e}`);
+  return ok;
+}
+
+// Quitar una foto de una tarea (10/12/2026). El mecánico que subió una foto donde no
+// era la quita con la ✕ del detalle de la tarea, y el autosave la saca de LOS DOS
+// lugares de la fila: el punto (`revisiones`) y la columna `fotos` (si quedara en la
+// columna, volvería al reabrir). Con el servicio ya enviado (pendiente) o aprobado sin
+// el modo edición, la ✕ no se ofrece: ahí lo que se marca no se guarda. El confirm se
+// acepta solo si es el de quitar la foto; cualquier otro diálogo es un error.
+async function escenarioFotoTarea(browser, baseUrl, { nombre, fila = {}, usuario = USUARIO, quitables, quitar = [], esperado = null, entrada = 'servicio' }) {
+  const context = await browser.createBrowserContext();
+  const page = await context.newPage();
+  const errores = [];
+  const patches = [];
+  page.on('pageerror', (e) => errores.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (!['error', 'warning'].includes(m.type())) return;
+    const txt = m.text();
+    if (IGNORAR.some((re) => re.test(txt)) || /keeping defaults/.test(txt)) return;
+    errores.push(`console.${m.type()}: ${txt.slice(0, 300)}`);
+  });
+  let confirmados = 0;
+  page.on('dialog', (d) => {
+    if (d.type() === 'confirm' && /Quitar esta foto/.test(d.message())) { confirmados++; d.accept().catch(() => {}); return; }
+    errores.push(`dialog: ${d.message().slice(0, 200)}`); d.dismiss().catch(() => {});
+  });
+  const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*' };
+  const json = (body, status = 200) => ({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
+  let row = { id: SVC_ID, estado: 'borrador', aprobado: false, servicio_codigo: 'A', placa: 'SMK001', mecanico: usuario.nombre, mecanico_id: usuario.id, observaciones: '', created_at: new Date().toISOString(),
+    revisiones: { 'Aceite y filtro de motor': [{ id: '3_0', text: 'Cambio de aceite y filtro de motor', status: 'issue', detail: 'Fuga en el tapón', fotos: [FOTO_1, FOTO_2] }] },
+    fotos: { '3_0': [FOTO_1, FOTO_2] }, ...fila };
+  await page.setRequestInterception(true);
+  page.on('request', (req) => {
+    const u = req.url();
+    if (u.startsWith(baseUrl)) return req.continue();
+    if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: CORS, body: '' });
+    if (SUPA && u.startsWith(SUPA)) {
+      if (u.includes('/storage/v1/object/public/')) return req.respond({ status: 200, contentType: 'image/png', headers: CORS, body: PNG_1X1 });
+      if (u.includes('/functions/v1/resolver-aceite')) return req.respond(json(RESP.automatico));
+      if (u.includes('/rest/v1/rpc/mi_usuario')) return req.respond(json(usuario));
+      if (u.includes('/rest/v1/vehiculos_modelos')) return req.respond(json([FILA_SELECTOR]));
+      { const rr = respuestaRecetas(u, json); if (rr) return req.respond(rr); }
+      if (u.includes('/rest/v1/vehiculos?patente=eq.SMK001')) return req.respond(json([{ id: VEH_ID }]));
+      // entrada 'orden': el link de Taller abre el servicio vigente de la orden.
+      if (u.includes('/rest/v1/servicios?orden_id=eq.')) return req.respond(json(entrada === 'orden' ? [row] : []));
+      if (u.includes(`/rest/v1/servicios?id=eq.${SVC_ID}`)) {
+        if (req.method() === 'PATCH') {
+          const body = JSON.parse(req.postData() || '{}');
+          patches.push(body);
+          row = { ...row, ...body };
+          return req.respond(json([row]));
+        }
+        return req.respond(json([row]));
+      }
+      if (u.includes('/rest/v1/')) return req.respond(json([]));
+      return req.respond(json({}));
+    }
+    return req.respond({ status: 204, headers: CORS, body: '' });
+  });
+  await page.evaluateOnNewDocument(sembrarSesion(), REF, UID, usuario);
+  try {
+    await page.goto(entrada === 'orden' ? `${baseUrl}?placa=SMK001&orden_id=${ORDEN_ID}` : `${baseUrl}?servicio=${SVC_ID}`, { waitUntil: 'networkidle0', timeout: 30000 });
+  } catch (e) { errores.push(`goto: ${e.message}`); }
+  const cuenta = (sel) => page.$$eval(sel, (els) => els.length).catch(() => -1);
+  try {
+    await page.waitForSelector('[data-tarea="3_0"]', { timeout: 8000 });
+    // El punto ya tiene hallazgo: tocar "Detalle" abre su panel con las fotos.
+    await page.click('[data-tarea="3_0"] [data-marcar="issue"]');
+    await page.waitForSelector('[data-tarea="3_0"] [data-detalle-tarea]', { timeout: 4000 });
+  } catch (e) { errores.push(`no se pudo abrir el detalle de la tarea: ${e.message}`); }
+  const nFotos = await cuenta('[data-tarea="3_0"] [data-foto-tarea]');
+  if (nFotos !== 2) errores.push(`fotos en el detalle: ${nFotos}, esperado 2`);
+  const nQuitar = await cuenta('[data-tarea="3_0"] [data-quitar-foto-tarea]');
+  if (nQuitar !== quitables) errores.push(`fotos con la ✕: ${nQuitar}, esperado ${quitables}`);
+  const largo0 = patches.length;
+  for (const i of quitar) {
+    try {
+      const botones = await page.$$('[data-tarea="3_0"] [data-quitar-foto-tarea]');
+      await botones[i].click();
+      await new Promise((r) => setTimeout(r, 300));
+    } catch (e) { errores.push(`no se pudo quitar la foto ${i}: ${e.message}`); }
+  }
+  if (quitar.length && confirmados !== quitar.length) errores.push(`confirmaciones: ${confirmados}, esperado ${quitar.length}`);
+  if (esperado) {
+    const punto = (b) => Object.values(b.revisiones || {}).flat().find((it) => it && it.id === '3_0');
+    const igual = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+    const objetivo = (b) => b.revisiones && igual(punto(b)?.fotos, esperado.punto) && igual(b.fotos?.['3_0'], esperado.columna);
+    for (let i = 0; i < 70 && !patches.slice(largo0).some(objetivo); i++) await new Promise((r) => setTimeout(r, 100));
+    const ult = patches[patches.length - 1];
+    if (patches.length === largo0) errores.push('el autosave no escribió después de quitar la foto');
+    else if (!patches.slice(largo0).some(objetivo)) errores.push(`el último PATCH no saca la foto de los dos lugares: punto ${JSON.stringify(punto(ult)?.fotos)}, columna ${JSON.stringify(ult.fotos)}`);
+    else {
+      const pt = punto(patches.slice(largo0).find(objetivo));
+      if (pt.status !== 'issue' || pt.detail !== 'Fuga en el tapón') errores.push(`el punto perdió su estado o su detalle: ${JSON.stringify(pt)}`);
+    }
+    const quedan = await cuenta('[data-tarea="3_0"] [data-foto-tarea]');
+    if (quedan !== (esperado.punto?.length || 0)) errores.push(`quedan ${quedan} fotos en pantalla, esperado ${esperado.punto?.length || 0}`);
+  } else {
+    await new Promise((r) => setTimeout(r, 3000));
+    if (patches.length) errores.push(`hubo PATCH a servicios y no debía (${patches.length})`);
+  }
+  await context.close();
+  const ok = errores.length === 0;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${nombre}  (✕: ${nQuitar} · PATCH: ${patches.length})`);
   for (const e of errores) console.log(`  - ${e}`);
   return ok;
 }
@@ -1169,7 +1276,24 @@ try {
     tema: 'claro', iniciales: [MARCA_PROPIA],
     pasos: [['bloque'], ['lamina-cabecera', 1], ['abrir'], ['tema-panel', 'claro'], ['lista', 1], ['puntos-panel', ['1']]],
   }));
-  code = r1 && r2 && r3 && r4 && rA.every(Boolean) && rC.every(Boolean) && rF.every(Boolean) && rR.every(Boolean) && rV.every(Boolean) && rM.every(Boolean) ? 0 : 1;
+  const rFT = [];
+  rFT.push(await escenarioFotoTarea(browser, baseUrl, {
+    nombre: 'foto de una tarea: el mecánico quita una de dos → el autosave la saca del punto y de la columna fotos',
+    quitables: 2, quitar: [0], esperado: { punto: [FOTO_2], columna: [FOTO_2] },
+  }));
+  rFT.push(await escenarioFotoTarea(browser, baseUrl, {
+    nombre: 'foto de una tarea: quita las dos → el punto queda sin fotos (null) y la columna sin su entrada; el hallazgo y el detalle quedan',
+    quitables: 2, quitar: [0, 0], esperado: { punto: null, columna: null },
+  }));
+  rFT.push(await escenarioFotoTarea(browser, baseUrl, {
+    nombre: 'foto de una tarea: servicio ya enviado (pendiente), abierto desde el link de la orden → por aprobar: sin ✕ y sin PATCH',
+    entrada: 'orden', fila: { estado: 'pendiente', orden_id: ORDEN_ID }, quitables: 0,
+  }));
+  rFT.push(await escenarioFotoTarea(browser, baseUrl, {
+    nombre: 'foto de una tarea: jefe sobre un aprobado sin activar el modo edición → sin ✕',
+    fila: { estado: 'aprobado', aprobado: true }, usuario: JEFE, quitables: 0,
+  }));
+  code = r1 && r2 && r3 && r4 && rA.every(Boolean) && rFT.every(Boolean) && rC.every(Boolean) && rF.every(Boolean) && rR.every(Boolean) && rV.every(Boolean) && rM.every(Boolean) ? 0 : 1;
   console.log(code === 0 ? 'smoke OK: la app carga sin errores en todos los escenarios' : 'smoke FALLÓ: ver arriba (no mergear)');
 } catch (e) {
   console.error('smoke: error del propio script:', e);
