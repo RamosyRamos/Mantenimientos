@@ -2,12 +2,12 @@
 
 App React (Vite) en la subcarpeta `Mantenimientos/`, monolito `src/App.jsx`. URL: mantenimientos.ramosyramoscr.com. Mismo backend Supabase que el sistema Taller. El contexto general del ecosistema vive en el CLAUDE.md del repo Taller (`C:\Users\gusta\Taller`).
 
-## Quitar una foto de una tarea (10/12/2026, rama `claude/quitar-fotos-tarea`; en Taller, `claude/keen-johnson-gej0ch`)
+## Quitar una foto de una tarea (10/12/2026, rama `claude/quitar-fotos-tarea`, merge `998f918`; en Taller, `claude/keen-johnson-gej0ch`, merge `6e68240`)
 
 - **Pedido de Tavo**: el mecánico que sube una foto donde no era la puede quitar. En el panel de detalle de la tarea, cada foto lleva una ✕ (`data-quitar-foto-tarea`, la foto va en `data-foto-tarea`) que pide confirmación y saca la url de `taskPhotos` (`quitarFotoTarea`). El autosave la saca de LOS DOS lugares de la fila: del punto (`revisiones`) y de la columna `fotos`, porque `fotosParaGuardar` toma las tareas en pantalla del estado y no de la columna cargada. Si quedara en la columna, volvería al reabrir. El archivo del bucket queda.
 - **Cuándo se ofrece** (`fotosTareaEditables`): solo mientras lo marcado se guarda, con el mismo corte del autosave: borrador, o un jefe con el modo edición activado sobre un aprobado. Un pendiente abierto desde el link de la orden ("por aprobar") o un aprobado sin el modo, no. Cualquiera que pueda editar el borrador puede quitar cualquier foto, no solo las propias.
 - **En Taller** se pueden quitar desde la ventana "Detalle de mantenimiento" de la orden y desde la revisión para aprobar, escribiendo los dos lugares juntos (`src/lib/fotosServicio.js` de Taller). Ver su `docs/claude/catalogo-recetas-galeria.md` § QUITAR UNA FOTO DE UN SERVICIO.
-- **Calidad**: `npm test` 145/145, build OK y `npm run smoke` OK con 4 escenarios nuevos (`escenarioFotoTarea`: quitar una de dos y las dos, con el PATCH que la saca del punto y de la columna y conserva el hallazgo y el detalle; pendiente desde el link de la orden sin ✕ ni PATCH; aprobado sin el modo edición sin ✕). Ningún archivo gemelo cambió.
+- **Calidad**: `npm test` 145/145, build OK y `npm run smoke` OK con 4 escenarios nuevos (`escenarioFotoTarea`: quitar una de dos y las dos, con el PATCH que la saca del punto y de la columna y conserva el hallazgo y el detalle; pendiente desde el link de la orden sin ✕ ni PATCH; aprobado sin el modo edición sin ✕). Ningún archivo gemelo cambió. Repetido sobre el merge `998f918`: 145/145, build y smoke OK. Mergeada el 10/12 con la autorización de Tavo ("Mergiemos, si hay algun problema te aviso"), sin que conste que la probó en la preview.
 
 ## ⚠⚠ Detalles de carrocería sobre la lámina en RC y RG (23/11/2026, rama `feat/marcas-carroceria`, merge `bd2d147`; en Taller, la misma rama con la migración `20261123000002`)
 
