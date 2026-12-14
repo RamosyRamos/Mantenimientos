@@ -139,7 +139,7 @@ function ErrorScreen() {
       <div style={{ fontSize:40, marginBottom:16 }}>⚠️</div>
       <div style={{ color:T.texto, fontSize:16, fontWeight:700, marginBottom:8 }}>No se encontró el resumen</div>
       <div style={{ color:T.muted, fontSize:12 }}>El link puede haber expirado o ser incorrecto.</div>
-      <div style={{ marginTop:16, fontSize:12, color:T.muted }}>Contactá a Ramos y Ramos para más información.</div>
+      <div style={{ marginTop:16, fontSize:12, color:T.muted }}>Contacte a Ramos y Ramos para más información.</div>
     </div>
   );
 }
@@ -349,8 +349,8 @@ function ReportView({ data }) {
         <div className="ryr-card" style={{ marginTop:24, padding:"20px 18px", background:T.card, border:`1px solid ${T.borde}`, borderRadius:14, textAlign:"center" }}>
           {/* CTA de contacto */}
           <div className="ryr-noprint">
-            <div style={{ fontSize:15, fontWeight:700, color:T.texto }}>¿Tenés dudas sobre {rc ? "tu revisión" : "tu servicio"}?</div>
-            <div style={{ fontSize:12.5, color:T.muted, marginTop:4 }}>Escribinos y con gusto te ayudamos.</div>
+            <div style={{ fontSize:15, fontWeight:700, color:T.texto }}>¿Tiene dudas sobre {rc ? "su revisión" : "su servicio"}?</div>
+            <div style={{ fontSize:12.5, color:T.muted, marginTop:4 }}>Escríbanos y con gusto le ayudamos.</div>
             <div style={{ marginTop:14 }}>
               <a href="https://wa.me/50683439257" target="_blank" rel="noopener noreferrer"
                 style={{ display:"inline-flex", alignItems:"center", gap:8, background:T.navy, color:"#fff", padding:"11px 20px", minHeight:44, boxSizing:"border-box", borderRadius:10, fontWeight:700, fontSize:13, textDecoration:"none" }}>
@@ -381,7 +381,7 @@ function ReportView({ data }) {
               mantenimientos.ramosyramoscr.com/historial
             </div>
             <div style={{ fontSize:10, color:T.muted, marginTop:4 }}>
-              Ingresá la placa de tu vehículo para ver todos sus registros.
+              Ingrese la placa de su vehículo para ver todos sus registros.
             </div>
 
             {/* BOTÓN IMPRIMIR / GUARDAR PDF */}
