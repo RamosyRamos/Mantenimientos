@@ -2,6 +2,12 @@
 
 App React (Vite) en la subcarpeta `Mantenimientos/`, monolito `src/App.jsx`. URL: mantenimientos.ramosyramoscr.com. Mismo backend Supabase que el sistema Taller. El contexto general del ecosistema vive en el CLAUDE.md del repo Taller (`C:\Users\gusta\Taller`).
 
+## Vista previa del link en WhatsApp (14/12/2026, rama `claude/affectionate-thompson-df5ytc`)
+
+- **Pedido de Tavo**: que todo link que el taller le manda a un cliente salga en WhatsApp con el logo. Taller manda `/servicio/<slug>` de esta app cuando el informe no puede ir por el Portal (sin servicio aprobado, cliente ocasional o sin llave), y `index.html` no tenía etiquetas de vista previa: el link salía sin imagen.
+- **Qué se hizo**: `og:*` + `twitter:card summary` en el `<head>` de `index.html`, con texto de usted ("Informe de su vehículo · Taller Ramos y Ramos") y la MISMA imagen que el Portal y la página de cotizaciones, copiada a `public/vista-previa-256b.png` (256 x 256, opaca, logo al 62 % con aire). Las razones de ese tamaño están en el comentario del `<head>`. Las etiquetas valen para todas las rutas (el `vercel.json` reescribe todo a `index.html`), también para el link de los mecánicos.
+- **REGLA: la vista previa va en el HTML estático, nunca en React** (WhatsApp no ejecuta JS), con URL absoluta. Si se cambia la imagen, va con un nombre nuevo: WhatsApp guarda la vista previa de cada link.
+
 ## Quitar una foto de una tarea (10/12/2026, rama `claude/quitar-fotos-tarea`, merge `998f918`; en Taller, `claude/keen-johnson-gej0ch`, merge `6e68240`)
 
 - **Pedido de Tavo**: el mecánico que sube una foto donde no era la puede quitar. En el panel de detalle de la tarea, cada foto lleva una ✕ (`data-quitar-foto-tarea`, la foto va en `data-foto-tarea`) que pide confirmación y saca la url de `taskPhotos` (`quitarFotoTarea`). El autosave la saca de LOS DOS lugares de la fila: del punto (`revisiones`) y de la columna `fotos`, porque `fotosParaGuardar` toma las tareas en pantalla del estado y no de la columna cargada. Si quedara en la columna, volvería al reabrir. El archivo del bucket queda.
