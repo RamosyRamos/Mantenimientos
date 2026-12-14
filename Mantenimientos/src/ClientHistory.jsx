@@ -117,7 +117,7 @@ export default function ClientHistory() {
             </button>
           </div>
           <div style={{ fontSize:11, color:T.muted, marginTop:8, textAlign:"center" }}>
-            Ingresá la placa para ver el historial completo de tu vehículo
+            Ingrese la placa para ver el historial completo de su vehículo
           </div>
         </div>
 
@@ -138,7 +138,7 @@ export default function ClientHistory() {
               No hay registros para la placa <strong style={{ color:T.rojo }}>{searched}</strong>
             </div>
             <div style={{ fontSize:11, color:T.muted, marginTop:8 }}>
-              Si crees que esto es un error, contactá a Ramos y Ramos.
+              Si cree que esto es un error, contacte a Ramos y Ramos.
             </div>
           </div>
         )}
