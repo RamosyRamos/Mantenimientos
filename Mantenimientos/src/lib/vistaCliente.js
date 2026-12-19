@@ -17,3 +17,14 @@ export function sinRechazo(fila) {
   for (const campo of CAMPOS_RECHAZO) delete copia[campo];
   return copia;
 }
+
+// Viñetas de RENDER para el detail de cada ítem (espejo de bulletize en
+// Taller/src/lib/informeSecciones.js): cada línea con contenido arranca con
+// '• ', sin duplicar en líneas que ya traen •/-. No se guarda en el dato.
+// Las usan las DOS vistas del cliente, con whiteSpace "pre-wrap": sin eso el
+// HTML junta los renglones en una sola frase (le pasaba a /historial hasta el
+// 18/12/2026, que además pintaba el texto sin viñetas).
+export const bulletize = (texto) => String(texto || "")
+  .split("\n")
+  .map(l => (l.trim() && !/^\s*[•\-]/.test(l)) ? `• ${l}` : l)
+  .join("\n");

@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 // paleta y fuentes viven en temaCliente.js, compartidas con ClientHistory.
 import { T, OK, CRIT, WARN, FONT, SERIF, FONTS_HREF } from "./temaCliente.js";
 import Lightbox from "./Lightbox.jsx";
-import { sinRechazo } from "./lib/vistaCliente.js";
+import { sinRechazo, bulletize } from "./lib/vistaCliente.js";
 
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -34,14 +34,6 @@ const tipoRevision = (svc) => {
   return null;
 };
 const esRC = (svc) => tipoRevision(svc) !== null;
-
-// Viñetas de RENDER para el detail de cada ítem (espejo de bulletize en
-// Taller/src/lib/informeSecciones.js): cada línea con contenido arranca con
-// '• ', sin duplicar en líneas que ya traen •/-. No se guarda en el dato.
-const bulletize = (texto) => String(texto || "")
-  .split("\n")
-  .map(l => (l.trim() && !/^\s*[•\-]/.test(l)) ? `• ${l}` : l)
-  .join("\n");
 
 export default function ClientReport({ binId }) {
   const [data, setData]       = useState(null);
