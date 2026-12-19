@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sinRechazo, CAMPOS_RECHAZO } from "./vistaCliente.js";
+import { sinRechazo, bulletize, CAMPOS_RECHAZO } from "./vistaCliente.js";
 
 const aprobadoConHistorial = {
   id: "s1", slug: "ABC123-B-14102026-X1Y", estado: "aprobado", aprobado: true, aprobado_por: "Gustavo Ramos",
@@ -28,4 +28,11 @@ test("sinRechazo no toca la fila original y aguanta filas vacías", () => {
 test("también una fila vieja con la marca todavía en true", () => {
   const r = sinRechazo({ ...aprobadoConHistorial, rechazado: true });
   assert.equal("rechazado" in r, false);
+});
+
+test("bulletize pone una viñeta por renglón y no repite la que ya está", () => {
+  assert.equal(bulletize("Bushines de tijereta superior \nBushines de estabilizadora"), "• Bushines de tijereta superior \n• Bushines de estabilizadora");
+  assert.equal(bulletize("- Uno\n• Dos\n\nTres"), "- Uno\n• Dos\n\n• Tres");
+  assert.equal(bulletize("Cambiar pronto"), "• Cambiar pronto");
+  for (const v of ["", null, undefined]) assert.equal(bulletize(v), "");
 });

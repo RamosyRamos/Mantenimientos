@@ -2,6 +2,12 @@
 
 App React (Vite) en la subcarpeta `Mantenimientos/`, monolito `src/App.jsx`. URL: mantenimientos.ramosyramoscr.com. Mismo backend Supabase que el sistema Taller. El contexto general del ecosistema vive en el CLAUDE.md del repo Taller (`C:\Users\gusta\Taller`).
 
+## El detalle de un punto, renglón por renglón en `/historial` (18/12/2026, rama `fix/detalle-renglones`; en el Portal, la misma rama)
+
+- **Reporte de Tavo**: un detalle anotado en varios renglones le salía al cliente en una sola frase. `ClientHistory.jsx` pintaba `item.detail` sin `whiteSpace` y el HTML junta los renglones. Solo presentación: el dato guardado no cambia.
+- **REGLA: las dos vistas del cliente pintan el detalle con `bulletize`** (una viñeta por renglón) **y `whiteSpace: "pre-wrap"`**. `bulletize` vive en `src/lib/vistaCliente.js` (antes era local de `ClientReport.jsx`, que ya lo hacía bien y no cambió). En `/historial` el texto va además recortado, para que no quede un renglón vacío al final (`data-detalle-punto`).
+- **Calidad**: `npm test` 146/146 (+1), build OK y `npm run smoke` OK con 2 escenarios nuevos (el historial y el informe con un detalle de tres renglones: cada uno en su propia línea).
+
 ## Vista previa del link en WhatsApp (14/12/2026, rama `claude/affectionate-thompson-df5ytc`)
 
 - **Pedido de Tavo**: que todo link que el taller le manda a un cliente salga en WhatsApp con el logo. Taller manda `/servicio/<slug>` de esta app cuando el informe no puede ir por el Portal (sin servicio aprobado, cliente ocasional o sin llave), y `index.html` no tenía etiquetas de vista previa: el link salía sin imagen.

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { T, OK, CRIT, FONT, SERIF, ensureClientFonts } from "./temaCliente.js";
 import Lightbox from "./Lightbox.jsx";
-import { sinRechazo } from "./lib/vistaCliente.js";
+import { sinRechazo, bulletize } from "./lib/vistaCliente.js";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY;
@@ -250,8 +250,8 @@ function ServiceCard({ service: s, index, total }) {
                         {item.text}{isNA && <span style={{ fontSize:10, color:T.muted, marginLeft:8 }}>No aplica</span>}
                       </div>
                       {item.detail && (
-                        <div style={{ fontSize:12, color:CRIT.text, marginTop:6, padding:"6px 10px", background:CRIT.bg, borderRadius:4, borderLeft:`2px solid ${T.rojo}` }}>
-                          {item.detail}
+                        <div data-detalle-punto style={{ fontSize:12, color:CRIT.text, marginTop:6, padding:"6px 10px", background:CRIT.bg, borderRadius:4, borderLeft:`2px solid ${T.rojo}`, whiteSpace:"pre-wrap", overflowWrap:"anywhere" }}>
+                          {bulletize(String(item.detail).trim())}
                         </div>
                       )}
                       {item.fotos?.length > 0 && (

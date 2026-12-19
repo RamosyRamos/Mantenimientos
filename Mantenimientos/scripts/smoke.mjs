@@ -874,7 +874,11 @@ const filaAprobadaSmoke = (o) => ({
   revisiones: { MOTOR: [{ id: '3_0', text: 'Cambio de aceite de motor', status: 'ok' }] }, observaciones: '', pendientes: [], progreso: { completadas: 1, total: 1 },
   fotos: {}, ...RECHAZO_SMOKE, ...o,
 });
-async function escenarioVistaCliente(browser, baseUrl, { nombre, ruta, filas, placa = null }) {
+// Un detalle anotado en varios renglones: las dos vistas lo muestran renglón por
+// renglón, con viñeta (hasta el 18/12/2026 el historial los juntaba en una frase).
+const DETALLE_RENGLONES = 'Bushines de tijereta superior \nBushines de tijereta inferior traseros y delanteros ambos lados \nBushines de estabilizadora \n';
+const REVISION_RENGLONES = { CHASIS: [{ id: 'RG:4', text: 'Revisión de suspensión', status: 'issue', detail: DETALLE_RENGLONES }] };
+async function escenarioVistaCliente(browser, baseUrl, { nombre, ruta, filas, placa = null, renglones = null }) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const errores = [];
@@ -906,6 +910,9 @@ async function escenarioVistaCliente(browser, baseUrl, { nombre, ruta, filas, pl
     if (texto.includes(MOTIVO_SMOKE)) errores.push('la vista muestra el motivo del rechazo');
     if (texto.includes(RECHAZO_SMOKE.rechazado_por)) errores.push(`la vista muestra a quien rechazó (${RECHAZO_SMOKE.rechazado_por})`);
     if (/❌/.test(texto)) errores.push('la vista muestra un ❌');
+    // innerText respeta los saltos que SE VEN: con los renglones juntos, la línea no calza.
+    const lineas = texto.split('\n').map((l) => l.trim());
+    for (const r of renglones || []) if (!lineas.includes(r)) errores.push(`el renglón "${r}" no sale en su propia línea`);
   } catch (e) { errores.push(`flujo: ${e.message}`); }
   await context.close();
   const ok = errores.length === 0;
@@ -1218,6 +1225,9 @@ try {
   rV.push(await escenarioVistaCliente(browser, baseUrl, { nombre: 'vista pública: informe /servicio/:slug de un aprobado con historial de rechazo → sin rastro del rechazo', ruta: '/servicio/SMK123-B-14102026-AB1', filas: [filaAprobadaSmoke({ rechazado: false })] }));
   rV.push(await escenarioVistaCliente(browser, baseUrl, { nombre: 'vista pública: informe de una fila vieja aprobada con la marca todavía en true → sin rastro del rechazo', ruta: '/servicio/SMK123-B-14102026-AB1', filas: [filaAprobadaSmoke({ rechazado: true })] }));
   rV.push(await escenarioVistaCliente(browser, baseUrl, { nombre: 'vista pública: historial por placa con los dos casos → sin rastro del rechazo', ruta: '/historial', placa: 'SMK123', filas: [filaAprobadaSmoke({ rechazado: true }), filaAprobadaSmoke({ id: '00000000-0000-4000-8000-0000000000e2', slug: 'SMK123-A-01092026-ZZ9', servicio_codigo: 'A', rechazado: false })] }));
+  const renglones = ['• Bushines de tijereta superior', '• Bushines de tijereta inferior traseros y delanteros ambos lados', '• Bushines de estabilizadora'];
+  rV.push(await escenarioVistaCliente(browser, baseUrl, { nombre: 'vista pública: historial por placa, un detalle de varios renglones sale renglón por renglón', ruta: '/historial', placa: 'SMK123', renglones, filas: [filaAprobadaSmoke({ rechazado: false, revisiones: REVISION_RENGLONES })] }));
+  rV.push(await escenarioVistaCliente(browser, baseUrl, { nombre: 'vista pública: informe /servicio/:slug, un detalle de varios renglones sale renglón por renglón', ruta: '/servicio/SMK123-B-14102026-AB1', renglones, filas: [filaAprobadaSmoke({ rechazado: false, revisiones: REVISION_RENGLONES })] }));
   const rM = [];
   rM.push(await escenarioMarcas(browser, baseUrl, { nombre: 'marcas: un mantenimiento A no lleva detalles de carrocería', fila: { servicio_codigo: 'A' }, pasos: [['sin-bloque']] }));
   rM.push(await escenarioMarcas(browser, baseUrl, {
