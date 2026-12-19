@@ -2,7 +2,7 @@
 
 App React (Vite) en la subcarpeta `Mantenimientos/`, monolito `src/App.jsx`. URL: mantenimientos.ramosyramoscr.com. Mismo backend Supabase que el sistema Taller. El contexto general del ecosistema vive en el CLAUDE.md del repo Taller (`C:\Users\gusta\Taller`).
 
-## El detalle de un punto, renglón por renglón en `/historial` (18/12/2026, rama `fix/detalle-renglones`; en el Portal, la misma rama)
+## El detalle de un punto, renglón por renglón en `/historial` (18/12/2026, rama `fix/detalle-renglones`, merge `607502a`; en el Portal, la misma rama, merge `c5af268`)
 
 - **Reporte de Tavo**: un detalle anotado en varios renglones le salía al cliente en una sola frase. `ClientHistory.jsx` pintaba `item.detail` sin `whiteSpace` y el HTML junta los renglones. Solo presentación: el dato guardado no cambia.
 - **REGLA: las dos vistas del cliente pintan el detalle con `bulletize`** (una viñeta por renglón) **y `whiteSpace: "pre-wrap"`**. `bulletize` vive en `src/lib/vistaCliente.js` (antes era local de `ClientReport.jsx`, que ya lo hacía bien y no cambió). En `/historial` el texto va además recortado, para que no quede un renglón vacío al final (`data-detalle-punto`).
